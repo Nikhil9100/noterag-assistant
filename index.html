@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteRAG | College Study Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        :root {
+            --bg:      #0d0f14;
+            --bg2:     #13161e;
+            --bg3:     #1a1e28;
+            --bg4:     #222736;
+            --border:  #2a2f3e;
+            --accent:  #7c6af7;
+            --accent2: #a78bfa;
+            --accent-dim: rgba(124, 106, 247, 0.15);
+            --green:   #22c97a;
+            --red:     #f56565;
+            --text:    #e8eaf0;
+            --text2:   #9099b0;
+            --text3:   #5a6278;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            height: 100vh;
+        }
+
+        /* --- Left Panel --- */
+        .left-panel {
+            background-color: var(--bg2);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(124, 106, 247, 0.3);
+        }
+
+        .logo-icon svg {
+            width: 18px;
+            height: 18px;
+            color: white;
+        }
+
+        .logo-title {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .badge-rag {
+            background-color: var(--accent-dim);
+            color: var(--accent2);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 4px;
+            border: 1px solid rgba(124, 106, 247, 0.3);
+        }
+
+        .subtitle {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 32px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        input, textarea {
+            background-color: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            padding: 12px;
+            font-family: 'Sora', sans-serif;
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(124, 106, 247, 0.1);
+        }
+
+        textarea {
+            height: 80px;
+            resize: none;
+            line-height: 1.5;
+        }
+
+        .upload-zone {
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text3);
+            font-size: 11px;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent);
+            background-color: var(--accent-dim);
+            color: var(--accent2);
+        }
+
+        .upload-zone svg {
+            color: var(--text3);
+            opacity: 0.5;
+        }
+
+        .upload-zone:hover svg {
+            color: var(--accent2);
+            opacity: 1;
+        }
+
+        .btn-add {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-add:hover {
+            background-color: #6a59e0;
+            transform: translateY(-1px);
+        }
+
+        .btn-add:disabled {
+            background-color: var(--bg4);
+            color: var(--text3);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .rag-status {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background-color: rgba(34, 201, 122, 0.05);
+            border: 1px solid rgba(34, 201, 122, 0.2);
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: var(--green);
+            font-weight: 500;
+        }
+
+        .doc-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .doc-item {
+            background-color: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+            position: relative;
+        }
+
+        .doc-item:hover {
+            border-color: var(--bg4);
+            background-color: var(--bg4);
+        }
+
+        .doc-icon {
+            color: var(--accent2);
+            flex-shrink: 0;
+        }
+
+        .doc-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .doc-label {
+            font-size: 13px;
+            font-weight: 500;
+            display: block;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .doc-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text3);
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: var(--text3);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-delete:hover {
+            color: var(--red);
+            background-color: rgba(245, 101, 101, 0.1);
+        }
+
+        .empty-state-docs {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text3);
+        }
+
+        .empty-state-docs svg {
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+
+        /* --- Right Panel --- */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+
+        .chat-header {
+            height: 64px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: rgba(13, 15, 20, 0.8);
+            backdrop-filter: blur(12px);
+            z-index: 10;
+        }
+
+        .chat-title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-title {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .pill-model {
+            background-color: var(--bg3);
+            border: 1px solid var(--border);
+            color: var(--text2);
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .btn-clear {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text2);
+            font-size: 12px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-clear:hover {
+            background-color: var(--bg3);
+            color: var(--text);
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .empty-state-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            max-width: 440px;
+            margin: 0 auto;
+        }
+
+        .cap-icon {
+            width: 64px;
+            height: 64px;
+            background-color: var(--accent-dim);
+            color: var(--accent);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .empty-state-chat h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-chat p {
+            font-size: 14px;
+            color: var(--text2);
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .suggestion-chips {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .chip {
+            background-color: var(--bg2);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 12px;
+            color: var(--text2);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chip:hover {
+            border-color: var(--accent);
+            color: var(--accent2);
+            background-color: var(--accent-dim);
+        }
+
+        /* --- Message Bubbles --- */
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+        }
+
+        .bubble {
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .user .bubble {
+            background-color: var(--accent);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .assistant .bubble {
+            background-color: var(--bg3);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-bottom-left-radius: 4px;
+        }
+
+        .bubble b, .bubble strong {
+            font-weight: 600;
+            color: inherit;
+        }
+
+        .source-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .source-tag {
+            background-color: var(--accent-dim);
+            color: var(--accent2);
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* --- Thinking Indicator --- */
+        .thinking {
+            display: flex;
+            gap: 4px;
+            padding: 8px 12px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            animation: bounce 0.6s infinite alternate;
+        }
+
+        .dot:nth-child(2) { animation-delay: 0.15s; }
+        .dot:nth-child(3) { animation-delay: 0.3s; }
+
+        /* --- Input Area --- */
+        .input-area {
+            padding: 24px;
+            background-color: var(--bg);
+            border-top: 1px solid var(--border);
+        }
+
+        .input-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            background-color: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 8px 8px 8px 16px;
+            transition: all 0.2s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(124, 106, 247, 0.1);
+        }
+
+        #chat-input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text);
+            font-family: 'Sora', sans-serif;
+            font-size: 14px;
+            padding: 8px 0;
+            outline: none;
+            max-height: 200px;
+            overflow-y: auto;
+            line-height: 1.5;
+        }
+
+        .btn-send {
+            width: 40px;
+            height: 40px;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .btn-send:hover:not(:disabled) {
+            background-color: #6a59e0;
+            transform: scale(1.05);
+        }
+
+        .btn-send:disabled {
+            background-color: var(--bg3);
+            color: var(--text3);
+            cursor: not-allowed;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 10px;
+            color: var(--text3);
+            margin-top: 12px;
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes bounce {
+            to { transform: translateY(-5px); }
+        }
+
+        /* --- Custom Scrollbar --- */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text3);
+        }
+
+        /* --- Utility --- */
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Left Panel -->
+        <aside class="left-panel">
+            <div class="header">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path><path d="M8 7h6"></path><path d="M8 11h8"></path></svg>
+                </div>
+                <h1 class="logo-title">NoteRAG<span class="badge-rag">RAG</span></h1>
+            </div>
+            <p class="subtitle">browser-side retrieval engine</p>
+
+            <span class="section-title">Add Study Material</span>
+            <div class="input-group">
+                <input type="text" id="doc-label" placeholder="Document Label (e.g. Bio Ch.3)">
+                
+                <div class="upload-zone" id="upload-zone">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    <span>Click or Drag PDF / TXT</span>
+                    <input type="file" id="file-input" class="hidden" accept=".pdf,.txt">
+                </div>
+
+                <textarea id="doc-content" placeholder="...or paste raw notes here"></textarea>
+                
+                <button class="btn-add" id="btn-add-doc">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Add to Knowledge Base
+                </button>
+            </div>
+
+            <div class="rag-status" id="rag-status">
+                <div class="status-dot"></div>
+                <span class="status-text" id="status-text">RAG active — 0 chunks indexed</span>
+            </div>
+
+            <span class="section-title">Your Documents</span>
+            <div class="doc-list" id="doc-list">
+                <div class="empty-state-docs" id="docs-empty">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                    <p style="font-size: 11px;">No documents yet</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Panel -->
+        <main class="right-panel">
+            <header class="chat-header">
+                <div class="chat-title-group">
+                    <h2 class="chat-title">Study Assistant</h2>
+                    <span class="pill-model">claude-sonnet-4</span>
+                </div>
+                <button class="btn-clear" id="btn-clear-chat">Clear chat</button>
+            </header>
+
+            <div class="messages-area" id="messages-container">
+                <!-- Empty State -->
+                <div class="empty-state-chat" id="chat-empty">
+                    <div class="cap-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                    </div>
+                    <h3>Ready to study?</h3>
+                    <p>Add your notes to the Knowledge Base, then ask me questions. I'll provide answers strictly grounded in your material.</p>
+                    <div class="suggestion-chips">
+                        <div class="chip" data-query="Summarize the main points of my notes.">Summarize main points</div>
+                        <div class="chip" data-query="What are the key terms I should know?">Key terms</div>
+                        <div class="chip" data-query="Quiz me on this material.">Quiz me</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea id="chat-input" placeholder="Ask a question about your notes..." rows="1"></textarea>
+                    <button class="btn-send" id="btn-send-chat">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+                <p class="footer-note">Answers strictly limited to your documents · Powered by Claude Sonnet</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Set PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // --- State ---
+        let documents = [];
+        let chunks = [];
+        let messages = [];
+        let isStreaming = false;
+
+        const ANTHROPIC_API_KEY = ""; // Key is handled by environment
+
+        // --- DOM Elements ---
+        const docLabelInput = document.getElementById('doc-label');
+        const docContentInput = document.getElementById('doc-content');
+        const btnAddDoc = document.getElementById('btn-add-doc');
+        const fileInput = document.getElementById('file-input');
+        const uploadZone = document.getElementById('upload-zone');
+        const docList = document.getElementById('doc-list');
+        const docsEmpty = document.getElementById('docs-empty');
+        const ragStatus = document.getElementById('rag-status');
+        const statusText = document.getElementById('status-text');
+        
+        const chatInput = document.getElementById('chat-input');
+        const btnSendChat = document.getElementById('btn-send-chat');
+        const btnClearChat = document.getElementById('btn-clear-chat');
+        const messagesContainer = document.getElementById('messages-container');
+        const chatEmpty = document.getElementById('chat-empty');
+
+        // --- File Handling ---
+
+        uploadZone.onclick = () => fileInput.click();
+
+        fileInput.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            docLabelInput.value = file.name;
+            
+            if (file.type === "application/pdf") {
+                try {
+                    const reader = new FileReader();
+                    reader.onload = async () => {
+                        const typedarray = new Uint8Array(reader.result);
+                        const pdf = await pdfjsLib.getDocument(typedarray).promise;
+                        let fullText = "";
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const textContent = await page.getTextContent();
+                            fullText += textContent.items.map(item => item.str).join(' ') + "\n";
+                        }
+                        docContentInput.value = fullText.trim();
+                        validateInputs();
+                    };
+                    reader.readAsArrayBuffer(file);
+                } catch (err) {
+                    alert("Error reading PDF: " + err.message);
+                }
+            } else {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    docContentInput.value = e.target.result;
+                    validateInputs();
+                };
+                reader.readAsText(file);
+            }
+        };
+
+        function validateInputs() {
+            btnAddDoc.disabled = !(docLabelInput.value.trim() && docContentInput.value.trim());
+        }
+
+        docLabelInput.oninput = validateInputs;
+        docContentInput.oninput = validateInputs;
+        validateInputs();
+
+        // --- RAG Logic ---
+
+        function createChunks(docId, label, content) {
+            const CHUNK_SIZE = 300;
+            const OVERLAP = 50;
+            const result = [];
+            
+            let start = 0;
+            let index = 0;
+            
+            while (start < content.length) {
+                const end = start + CHUNK_SIZE;
+                const text = content.substring(start, end);
+                result.push({
+                    docId,
+                    docLabel: label,
+                    chunkIndex: index,
+                    text: text.trim(),
+                    charCount: text.length
+                });
+                
+                start = end - OVERLAP;
+                if (start >= content.length) break;
+                index++;
+            }
+            return result;
+        }
+
+        function tokenize(text) {
+            return text.toLowerCase()
+                .replace(/[^\w\s]/g, '')
+                .split(/\s+/)
+                .filter(t => t.length > 2);
+        }
+
+        function retrieveRelevantChunks(query) {
+            if (chunks.length === 0) return [];
+            
+            const queryTokens = tokenize(query);
+            if (queryTokens.length === 0) return [];
+            
+            const scored = chunks.map(chunk => {
+                const chunkTokens = tokenize(chunk.text);
+                let matches = 0;
+                queryTokens.forEach(t => {
+                    if (chunk.text.toLowerCase().includes(t)) matches++;
+                });
+                return { ...chunk, score: matches / queryTokens.length };
+            });
+            
+            return scored
+                .filter(c => c.score > 0)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 4);
+        }
+
+        // --- Handlers ---
+
+        function updateRAGStatus() {
+            if (documents.length > 0) {
+                ragStatus.style.display = 'flex';
+                statusText.innerText = `RAG active — ${chunks.length} chunks indexed`;
+                docsEmpty.classList.add('hidden');
+            } else {
+                ragStatus.style.display = 'none';
+                docsEmpty.classList.remove('hidden');
+            }
+        }
+
+        function renderDocs() {
+            docList.querySelectorAll('.doc-item').forEach(el => el.remove());
+            documents.forEach(doc => {
+                const docChunks = chunks.filter(c => c.docId === doc.id);
+                const item = document.createElement('div');
+                item.className = 'doc-item';
+                item.innerHTML = `
+                    <div class="doc-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    </div>
+                    <div class="doc-info">
+                        <span class="doc-label">${doc.label}</span>
+                        <span class="doc-meta">${docChunks.length} chunks · ${doc.content.length} chars</span>
+                    </div>
+                    <button class="btn-delete" data-id="${doc.id}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                `;
+                item.querySelector('.btn-delete').onclick = () => {
+                    documents = documents.filter(d => d.id !== doc.id);
+                    chunks = chunks.filter(c => c.docId !== doc.id);
+                    renderDocs();
+                    updateRAGStatus();
+                };
+                docList.appendChild(item);
+            });
+        }
+
+        btnAddDoc.onclick = () => {
+            const label = docLabelInput.value.trim();
+            const content = docContentInput.value.trim();
+            if (!label || !content) return;
+
+            const id = Date.now();
+            const newDoc = { id, label, content };
+            const newChunks = createChunks(id, label, content);
+
+            documents.push(newDoc);
+            chunks.push(...newChunks);
+
+            docLabelInput.value = '';
+            docContentInput.value = '';
+            renderDocs();
+            updateRAGStatus();
+        };
+
+        function addMessage(role, content, sources = []) {
+            if (messages.length === 0) chatEmpty.classList.add('hidden');
+            
+            const msgObj = { role, content, sources };
+            messages.push(msgObj);
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.innerHTML = formatContent(content);
+            msgDiv.appendChild(bubble);
+
+            if (sources.length > 0) {
+                const tagsDiv = document.createElement('div');
+                tagsDiv.className = 'source-tags';
+                sources.forEach(s => {
+                    const tag = document.createElement('span');
+                    tag.className = 'source-tag';
+                    tag.innerHTML = `
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        ${s}
+                    `;
+                    tagsDiv.appendChild(tag);
+                });
+                msgDiv.appendChild(tagsDiv);
+            }
+
+            messagesContainer.appendChild(msgDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return bubble;
+        }
+
+        function formatContent(text) {
+            // Simple bold support: **text** -> <b>text</b>
+            return text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+        }
+
+        async function sendMessage(queryText) {
+            if (!queryText || isStreaming) return;
+            
+            if (documents.length === 0) {
+                addMessage('user', queryText);
+                addMessage('assistant', "Please add some notes to the Knowledge Base first.");
+                return;
+            }
+
+            addMessage('user', queryText);
+            
+            // Retrieval
+            const relevant = retrieveRelevantChunks(queryText);
+            if (relevant.length === 0) {
+                addMessage('assistant', "No relevant content found in your notes for this question.");
+                return;
+            }
+
+            const contextText = relevant.map(c => `[Source: ${c.docLabel}, Chunk ${c.chunkIndex}]\n${c.text}`).join('\n\n---\n\n');
+            const sourceLabels = [...new Set(relevant.map(c => c.docLabel))];
+
+            // Setup streaming message
+            const assistantBubble = addMessage('assistant', '', sourceLabels);
+            const thinking = document.createElement('div');
+            thinking.className = 'thinking';
+            thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            assistantBubble.appendChild(thinking);
+            
+            isStreaming = true;
+            btnSendChat.disabled = true;
+
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': ANTHROPIC_API_KEY,
+                        'anthropic-version': '2023-06-01',
+                        'anthropic-dangerous-direct-browser-access': 'true'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-3-5-sonnet-20240620',
+                        max_tokens: 1024,
+                        system: "You are a precise college study assistant. Answer ONLY using the provided notes. If the answer isn't in the notes, say so clearly. Format key terms in **bold**.",
+                        messages: [
+                            {
+                                role: 'user',
+                                content: `Question: ${queryText}\n\nRelevant Notes Context:\n${contextText}`
+                            }
+                        ],
+                        stream: true
+                    })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error?.message || 'Failed to connect');
+                }
+
+                assistantBubble.innerHTML = ''; // Remove thinking indicator
+                let fullResponse = '';
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n').filter(l => l.trim().startsWith('data: '));
+                    
+                    for (const line of lines) {
+                        const data = JSON.parse(line.replace('data: ', ''));
+                        if (data.type === 'content_block_delta') {
+                            fullResponse += data.delta.text;
+                            assistantBubble.innerHTML = formatContent(fullResponse);
+                            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                        }
+                    }
+                }
+            } catch (err) {
+                assistantBubble.innerHTML = `<span style="color: var(--red)">Error: ${err.message}. Please try again.</span>`;
+            } finally {
+                isStreaming = false;
+                btnSendChat.disabled = false;
+            }
+        }
+
+        btnSendChat.onclick = () => {
+            const query = chatInput.value.trim();
+            if (!query) return;
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            sendMessage(query);
+        };
+
+        chatInput.onkeydown = (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                btnSendChat.onclick();
+            }
+        };
+
+        // Auto-resize textarea
+        chatInput.oninput = () => {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = chatInput.scrollHeight + 'px';
+        };
+
+        btnClearChat.onclick = () => {
+            messages = [];
+            messagesContainer.innerHTML = '';
+            chatEmpty.classList.remove('hidden');
+            messagesContainer.appendChild(chatEmpty);
+        };
+
+        // Suggestion chips
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.onclick = () => {
+                const q = chip.getAttribute('data-query');
+                sendMessage(q);
+            };
+        });
+
+    </script>
+</body>
+</html>
